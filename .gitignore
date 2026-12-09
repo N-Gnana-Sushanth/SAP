@@ -1,5 +1,20 @@
+# Node dependencies
 node_modules/
 client/node_modules/
+
+# Build output
 client/dist/
+
+# Database files and backups
 *.sqlite
+*.sqlite3
+*.db
+*.backup
+
+# Environment files
 .env
+.env.*
+!.env.example
+
+# Test email output
+last_sent_mail.json
