@@ -468,7 +468,7 @@ export function initDatabase() {
         { code: 'BIOTECH', name: 'Biotechnology & Bioengineering' },
         { code: 'EEE', name: 'Electrical & Electronics' }
       ];
-      const insertDept = db.prepare('INSERT OR IGNORE INTO departments (code, name, status) VALUES (?, ?, "active")');
+      const insertDept = db.prepare("INSERT OR IGNORE INTO departments (code, name, status) VALUES (?, ?, 'active')");
       for (const d of defaultDepts) {
         insertDept.run(d.code, d.name);
       }
@@ -646,7 +646,7 @@ export function initDatabase() {
         INSERT OR IGNORE INTO user_seen_records (user_id, category, record_id)
         SELECT f.user_id, 'errors', er.id 
         FROM faculty_profiles f 
-        JOIN error_reports er ON f.department = er.department OR er.department IS NULL;
+        JOIN record_error_reports er ON f.department = er.department OR er.department IS NULL;
       `);
     }
   } catch (err) {
