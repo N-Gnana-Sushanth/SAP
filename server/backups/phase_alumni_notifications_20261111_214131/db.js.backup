@@ -1,0 +1,563 @@
+import { DatabaseSync } from 'node:sqlite';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const dbPath = path.join(__dirname, 'mentoring.sqlite');
+
+export const db = new DatabaseSync(dbPath);
+
+// Enable foreign keys
+db.exec('PRAGMA foreign_keys = ON;');
+
+export function initDatabase() {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      email TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL CHECK(role IN ('student', 'mentor', 'admin', 'faculty')),
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('pending', 'active', 'suspended', 'rejected')),
+      avatar TEXT,
+      is_email_verified INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS student_profiles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      student_id TEXT NOT NULL,
+      department TEXT NOT NULL,
+      academic_year TEXT NOT NULL,
+      section TEXT DEFAULT 'A',
+      phone TEXT,
+      personal_email TEXT,
+      profile_photo TEXT,
+      career_interests TEXT NOT NULL,
+      skills_to_develop TEXT NOT NULL,
+      mentoring_goals TEXT NOT NULL,
+      preferred_language DEFAULT 'English',
+      preferred_meeting_mode TEXT DEFAULT 'Hybrid',
+      guidelines_accepted INTEGER DEFAULT 1,
+      verification_status TEXT DEFAULT 'Verified' CHECK(verification_status IN ('Pending', 'Verified', 'Rejected', 'Needs Review')),
+      rejection_reason TEXT,
+      verified_by INTEGER REFERENCES users(id),
+      verified_at DATETIME
+    );
+
+    CREATE TABLE IF NOT EXISTS mentor_profiles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      alumni_id TEXT,
+      graduation_year INTEGER NOT NULL,
+      department TEXT NOT NULL,
+      company TEXT NOT NULL,
+      job_role TEXT NOT NULL,
+      industry TEXT NOT NULL,
+      years_of_experience INTEGER NOT NULL,
+      areas_of_expertise TEXT NOT NULL,
+      preferred_mentoring_topics TEXT NOT NULL,
+      preferred_student_department TEXT,
+      preferred_student_year TEXT,
+      phone TEXT,
+      personal_email TEXT,
+      profile_photo TEXT,
+      preferred_language TEXT DEFAULT 'English',
+      preferred_meeting_mode TEXT DEFAULT 'Hybrid',
+      max_mentees INTEGER DEFAULT 3,
+      availability_schedule TEXT,
+      meeting_link TEXT,
+      bio TEXT NOT NULL,
+      approval_status TEXT DEFAULT 'pending' CHECK(approval_status IN ('pending', 'approved', 'rejected')),
+      approved_at DATETIME,
+      guidelines_accepted INTEGER DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS faculty_profiles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      employee_id TEXT,
+      department TEXT NOT NULL,
+      designation TEXT NOT NULL,
+      phone TEXT,
+      personal_email TEXT,
+      profile_photo TEXT,
+      approval_status TEXT DEFAULT 'approved' CHECK(approval_status IN ('pending', 'approved', 'rejected')),
+      is_verified INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS faculty_permissions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      faculty_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      permission_key TEXT NOT NULL,
+      granted_by INTEGER REFERENCES users(id),
+      granted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(faculty_user_id, permission_key)
+    );
+
+    CREATE TABLE IF NOT EXISTS record_error_reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      reported_by INTEGER NOT NULL REFERENCES users(id),
+      department TEXT NOT NULL,
+      record_type TEXT NOT NULL CHECK(record_type IN ('student', 'mentor', 'assignment', 'other')),
+      record_id INTEGER,
+      issue_category TEXT NOT NULL,
+      description TEXT NOT NULL,
+      status TEXT DEFAULT 'pending' CHECK(status IN ('pending', 'investigating', 'resolved', 'dismissed')),
+      resolved_by INTEGER REFERENCES users(id),
+      resolution_notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      resolved_at DATETIME
+    );
+
+    CREATE TABLE IF NOT EXISTS system_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_by INTEGER REFERENCES users(id),
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS auth_tokens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL,
+      type TEXT NOT NULL CHECK(type IN ('password_reset', 'email_verification')),
+      expires_at DATETIME NOT NULL,
+      used_at DATETIME,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_auth_tokens_hash ON auth_tokens(token_hash, type);
+
+    CREATE TABLE IF NOT EXISTS password_reset_otps (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      email TEXT NOT NULL,
+      otp_hash TEXT NOT NULL,
+      attempts_count INTEGER DEFAULT 0,
+      max_attempts INTEGER DEFAULT 5,
+      is_verified INTEGER DEFAULT 0,
+      verified_at DATETIME,
+      reset_token_hash TEXT,
+      reset_token_expires_at DATETIME,
+      is_consumed INTEGER DEFAULT 0,
+      consumed_at DATETIME,
+      expires_at DATETIME NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_reset_otps_user ON password_reset_otps(user_id, is_consumed);
+    CREATE INDEX IF NOT EXISTS idx_reset_token_hash ON password_reset_otps(reset_token_hash);
+
+    CREATE TABLE IF NOT EXISTS mentor_assignments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      mentor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      assigned_by INTEGER REFERENCES users(id),
+      assigned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'completed', 'terminated', 'reassigned')),
+      notes TEXT
+    );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_student_active_assignment 
+    ON mentor_assignments(student_id) WHERE status = 'active';
+
+    CREATE TABLE IF NOT EXISTS mentoring_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      mentor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      session_date TEXT NOT NULL,
+      start_time TEXT NOT NULL,
+      end_time TEXT NOT NULL,
+      meeting_mode TEXT NOT NULL CHECK(meeting_mode IN ('Online', 'In-Person', 'Hybrid')),
+      meeting_link TEXT,
+      session_topic TEXT NOT NULL,
+      agenda TEXT,
+      status TEXT NOT NULL DEFAULT 'Requested' CHECK(status IN ('Requested', 'Accepted', 'Declined', 'Rescheduled', 'Completed', 'Cancelled')),
+      mentor_notes TEXT,
+      action_items TEXT,
+      decline_reason TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS mentoring_goals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      category TEXT NOT NULL,
+      target_date TEXT,
+      progress_percentage INTEGER DEFAULT 0,
+      status TEXT DEFAULT 'In Progress' CHECK(status IN ('Not Started', 'In Progress', 'Completed')),
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS session_feedback (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_id INTEGER UNIQUE NOT NULL REFERENCES mentoring_sessions(id) ON DELETE CASCADE,
+      student_id INTEGER NOT NULL REFERENCES users(id),
+      mentor_id INTEGER NOT NULL REFERENCES users(id),
+      rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+      feedback_text TEXT NOT NULL,
+      key_takeaways TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      message TEXT NOT NULL,
+      type TEXT DEFAULT 'info',
+      is_read INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS announcements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      target_audience TEXT NOT NULL DEFAULT 'all' CHECK(target_audience IN ('all', 'students', 'mentors', 'faculty')),
+      created_by INTEGER REFERENCES users(id),
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL,
+      date TEXT NOT NULL,
+      time TEXT NOT NULL,
+      location TEXT NOT NULL,
+      speaker TEXT NOT NULL,
+      speaker_role TEXT,
+      category TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS resources (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      category TEXT NOT NULL,
+      description TEXT NOT NULL,
+      url TEXT NOT NULL,
+      shared_by_user_id INTEGER REFERENCES users(id),
+      is_college_official INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS contact_inquiries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      role TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      message TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      admin_id INTEGER REFERENCES users(id),
+      actor_id INTEGER REFERENCES users(id),
+      department TEXT,
+      action_type TEXT NOT NULL,
+      target_type TEXT NOT NULL,
+      target_id INTEGER,
+      description TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS mentor_match_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      mentor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending', 'Accepted', 'Rejected')),
+      message TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      responded_at DATETIME
+    );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_pending_match_request 
+    ON mentor_match_requests(student_id, mentor_id) WHERE status = 'Pending';
+
+    CREATE TABLE IF NOT EXISTS student_verification_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      previous_status TEXT,
+      new_status TEXT NOT NULL CHECK(new_status IN ('Pending', 'Verified', 'Rejected', 'Needs Review')),
+      reviewed_by INTEGER REFERENCES users(id),
+      rejection_reason TEXT,
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS departments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT UNIQUE NOT NULL,
+      name TEXT UNIQUE NOT NULL COLLATE NOCASE,
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'inactive')),
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS mentor_change_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      assignment_id INTEGER NOT NULL REFERENCES mentor_assignments(id) ON DELETE CASCADE,
+      current_mentor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      reason TEXT NOT NULL,
+      additional_details TEXT,
+      status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending', 'Approved', 'Rejected', 'Cancelled')),
+      reviewed_by INTEGER REFERENCES users(id),
+      reviewer_comments TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      responded_at DATETIME
+    );
+
+    CREATE TABLE IF NOT EXISTS mentor_feedback (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      assignment_id INTEGER NOT NULL REFERENCES mentor_assignments(id) ON DELETE CASCADE,
+      student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      mentor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+      comment TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(assignment_id, student_id)
+    );
+  `);
+
+  // Safe idempotent migration for users table to support 'faculty' role and new columns
+  try {
+    const userTableSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'").get()?.sql || '';
+    if (userTableSql && !userTableSql.includes("'faculty'")) {
+      db.exec('PRAGMA foreign_keys = OFF;');
+      db.exec(`
+        CREATE TABLE users_upgraded (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          email TEXT UNIQUE NOT NULL,
+          password_hash TEXT NOT NULL,
+          role TEXT NOT NULL CHECK(role IN ('student', 'mentor', 'admin', 'faculty')),
+          status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('pending', 'active', 'suspended', 'rejected')),
+          avatar TEXT,
+          is_email_verified INTEGER DEFAULT 1,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        INSERT INTO users_upgraded (id, name, email, password_hash, role, status, created_at, updated_at)
+        SELECT id, name, email, password_hash, role, status, created_at, updated_at FROM users;
+        DROP TABLE users;
+        ALTER TABLE users_upgraded RENAME TO users;
+      `);
+      db.exec('PRAGMA foreign_keys = ON;');
+    }
+  } catch (err) {
+    console.error('Safe users migration error:', err);
+  }
+
+  // Safe column additions for existing tables
+  try { db.exec('ALTER TABLE users ADD COLUMN avatar TEXT;'); } catch (e) {}
+  try { db.exec('ALTER TABLE users ADD COLUMN is_email_verified INTEGER DEFAULT 1;'); } catch (e) {}
+  try { db.exec('ALTER TABLE student_profiles ADD COLUMN personal_email TEXT;'); } catch (e) {}
+  try { db.exec('ALTER TABLE student_profiles ADD COLUMN profile_photo TEXT;'); } catch (e) {}
+  try { db.exec("ALTER TABLE student_profiles ADD COLUMN section TEXT DEFAULT 'A';"); } catch (e) {}
+  try { db.exec("ALTER TABLE student_profiles ADD COLUMN verification_status TEXT DEFAULT 'Verified';"); } catch (e) {}
+  try { db.exec('ALTER TABLE student_profiles ADD COLUMN rejection_reason TEXT;'); } catch (e) {}
+  try { db.exec('ALTER TABLE student_profiles ADD COLUMN verified_by INTEGER REFERENCES users(id);'); } catch (e) {}
+  try { db.exec('ALTER TABLE student_profiles ADD COLUMN verified_at DATETIME;'); } catch (e) {}
+  try { db.exec('ALTER TABLE mentor_profiles ADD COLUMN phone TEXT;'); } catch (e) {}
+  try { db.exec('ALTER TABLE mentor_profiles ADD COLUMN personal_email TEXT;'); } catch (e) {}
+  try { db.exec('ALTER TABLE mentor_profiles ADD COLUMN profile_photo TEXT;'); } catch (e) {}
+  try { db.exec('ALTER TABLE mentor_profiles ADD COLUMN linkedin_url TEXT;'); } catch (e) {}
+  try { db.exec("ALTER TABLE mentor_profiles ADD COLUMN employment_status TEXT DEFAULT 'Employed Full-time';"); } catch (e) {}
+  try { db.exec('ALTER TABLE audit_logs ADD COLUMN actor_id INTEGER REFERENCES users(id);'); } catch (e) {}
+  try { db.exec('ALTER TABLE audit_logs ADD COLUMN department TEXT;'); } catch (e) {}
+  try { db.exec('ALTER TABLE student_profiles ADD COLUMN department_id INTEGER REFERENCES departments(id);'); } catch (e) {}
+  try { db.exec('ALTER TABLE mentor_profiles ADD COLUMN department_id INTEGER REFERENCES departments(id);'); } catch (e) {}
+  try { db.exec('ALTER TABLE faculty_profiles ADD COLUMN department_id INTEGER REFERENCES departments(id);'); } catch (e) {}
+
+  // Seed default official departments if empty
+  try {
+    const deptCount = db.prepare('SELECT COUNT(*) as c FROM departments').get()?.c || 0;
+    if (deptCount === 0) {
+      const defaultDepts = [
+        { code: 'CSE', name: 'Computer Science & Engineering' },
+        { code: 'DS_AI', name: 'Data Science & AI' },
+        { code: 'ECE', name: 'Electronics & Communication' },
+        { code: 'IT', name: 'Information Technology' },
+        { code: 'MECH', name: 'Mechanical Engineering' },
+        { code: 'CIVIL', name: 'Civil Engineering' },
+        { code: 'BIOTECH', name: 'Biotechnology & Bioengineering' },
+        { code: 'EEE', name: 'Electrical & Electronics' }
+      ];
+      const insertDept = db.prepare('INSERT OR IGNORE INTO departments (code, name, status) VALUES (?, ?, "active")');
+      for (const d of defaultDepts) {
+        insertDept.run(d.code, d.name);
+      }
+    }
+    // Backfill department_id for existing profiles
+    db.exec(`
+      UPDATE student_profiles 
+      SET department_id = (SELECT id FROM departments WHERE name = student_profiles.department COLLATE NOCASE) 
+      WHERE department_id IS NULL;
+
+      UPDATE mentor_profiles 
+      SET department_id = (SELECT id FROM departments WHERE name = mentor_profiles.department COLLATE NOCASE) 
+      WHERE department_id IS NULL;
+
+      UPDATE faculty_profiles 
+      SET department_id = (SELECT id FROM departments WHERE name = faculty_profiles.department COLLATE NOCASE) 
+      WHERE department_id IS NULL;
+    `);
+  } catch (err) {
+    console.error('Department seed/backfill error:', err);
+  }
+
+  // Backfill existing student verification records
+  try {
+    db.exec("UPDATE student_profiles SET verification_status = 'Verified' WHERE verification_status IS NULL;");
+    db.exec("UPDATE student_profiles SET section = 'A' WHERE section IS NULL OR section = '';");
+  } catch (e) {}
+
+  // Initialize Default Settings if not yet present
+  try {
+    const cap = db.prepare("SELECT value FROM system_settings WHERE key = 'default_mentor_capacity'").get();
+    if (!cap) {
+      db.prepare("INSERT INTO system_settings (key, value) VALUES ('default_mentor_capacity', '3')").run();
+    }
+    const dom = db.prepare("SELECT value FROM system_settings WHERE key = 'college_email_domains'").get();
+    if (!dom) {
+      db.prepare("INSERT INTO system_settings (key, value) VALUES ('college_email_domains', 'gprec.ac.in,college.edu')").run();
+    }
+  } catch (e) {
+    console.error('Settings init error:', e);
+  }
+
+  // Backfill existing seed records with realistic contact details if missing
+  try {
+    db.exec(`
+      UPDATE student_profiles
+      SET personal_email = (
+        SELECT LOWER(REPLACE(name, ' ', '.')) || '@gmail.com'
+        FROM users WHERE users.id = student_profiles.user_id
+      )
+      WHERE personal_email IS NULL OR personal_email = '';
+    `);
+
+    db.exec(`
+      UPDATE mentor_profiles
+      SET phone = '+91 98490 ' || printf('%05d', 20000 + user_id)
+      WHERE phone IS NULL OR phone = '';
+    `);
+
+    db.exec(`
+      UPDATE mentor_profiles
+      SET personal_email = (
+        SELECT LOWER(SUBSTR(email, 1, INSTR(email, '@') - 1)) || '.personal@alumni.org'
+        FROM users WHERE users.id = mentor_profiles.user_id
+      )
+      WHERE personal_email IS NULL OR personal_email = '';
+    `);
+  } catch (e) {
+    console.error('Contact backfill warning:', e);
+  }
+}
+
+// System Settings Helpers
+export function getSetting(key, defaultValue = null) {
+  try {
+    const row = db.prepare('SELECT value FROM system_settings WHERE key = ?').get(key);
+    return row ? row.value : defaultValue;
+  } catch (err) {
+    return defaultValue;
+  }
+}
+
+export function setSetting(key, value, userId = null) {
+  try {
+    const stmt = db.prepare(`
+      INSERT INTO system_settings (key, value, updated_by, updated_at)
+      VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+      ON CONFLICT(key) DO UPDATE SET 
+        value = excluded.value, 
+        updated_by = excluded.updated_by, 
+        updated_at = CURRENT_TIMESTAMP
+    `);
+    stmt.run(key, String(value), userId);
+    return true;
+  } catch (err) {
+    console.error('Failed to set system setting:', err);
+    return false;
+  }
+}
+
+// Faculty Permissions Helpers
+export function getFacultyPermissions(facultyUserId) {
+  try {
+    const rows = db.prepare('SELECT permission_key FROM faculty_permissions WHERE faculty_user_id = ?').all(facultyUserId);
+    return rows.map(r => r.permission_key);
+  } catch (err) {
+    console.error('Failed to get faculty permissions:', err);
+    return [];
+  }
+}
+
+export function hasFacultyPermission(facultyUserId, permissionKey) {
+  try {
+    const row = db.prepare('SELECT id FROM faculty_permissions WHERE faculty_user_id = ? AND permission_key = ?').get(facultyUserId, permissionKey);
+    return !!row;
+  } catch (err) {
+    return false;
+  }
+}
+
+export function setFacultyPermissions(facultyUserId, permissionKeys, adminId = null) {
+  try {
+    db.exec('BEGIN TRANSACTION;');
+    db.prepare('DELETE FROM faculty_permissions WHERE faculty_user_id = ?').run(facultyUserId);
+    const insertStmt = db.prepare(`
+      INSERT INTO faculty_permissions (faculty_user_id, permission_key, granted_by)
+      VALUES (?, ?, ?)
+    `);
+    for (const key of permissionKeys) {
+      insertStmt.run(facultyUserId, key, adminId);
+    }
+    db.exec('COMMIT;');
+    return true;
+  } catch (err) {
+    try { db.exec('ROLLBACK;'); } catch (rb) {}
+    console.error('Failed to set faculty permissions:', err);
+    return false;
+  }
+}
+
+export function logAudit(actorId, actionType, targetType, targetId, description, department = null) {
+  try {
+    const stmt = db.prepare(`
+      INSERT INTO audit_logs (admin_id, actor_id, department, action_type, target_type, target_id, description)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    stmt.run(actorId, actorId, department, actionType, targetType, targetId, description);
+  } catch (err) {
+    console.error('Audit log failed:', err);
+  }
+}
+
+export function createNotification(userId, title, message, type = 'info') {
+  try {
+    const stmt = db.prepare(`
+      INSERT INTO notifications (user_id, title, message, type)
+      VALUES (?, ?, ?, ?)
+    `);
+    stmt.run(userId, title, message, type);
+  } catch (err) {
+    console.error('Notification creation failed:', err);
+  }
+}

@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --mocha-brown: #8B5E3C;
+  --platinum-silver: #E5E4E2;
+  --pale-lavender: #DCD0FF;
+  --white: #FFFFFF;
+  --dark-charcoal: #2D2926;
+  --secondary-grey: #625B57;
+}
+
+body {
+  background-color: #E5E4E2;
+  color: #2D2926;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #E5E4E2;
+}
+::-webkit-scrollbar-thumb {
+  background: #B28867;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8B5E3C;
+}
+
+/* Smooth badge and card transitions */
+.college-card {
+  background: #FFFFFF;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px 0 rgba(45, 41, 38, 0.05), 0 1px 2px -1px rgba(45, 41, 38, 0.05);
+  transition: all 0.2s ease-in-out;
+}
+
+.college-card:hover {
+  box-shadow: 0 4px 6px -1px rgba(139, 94, 60, 0.08), 0 2px 4px -2px rgba(139, 94, 60, 0.08);
+}

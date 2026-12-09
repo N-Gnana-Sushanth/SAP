@@ -1,0 +1,31 @@
+
+{
+  "name": "alumni-mentoring-program",
+  "version": "1.0.0",
+  "description": "College Alumni Mentoring Program Website with Student, Mentor, and Admin Portals",
+  "main": "server/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "server": "node server/index.js",
+    "seed": "node server/seed.js",
+    "build": "cd client && npm run build",
+    "dev:client": "cd client && npm run dev",
+    "dev:server": "node server/index.js"
+  },
+  "overrides": {
+    "exceljs": {
+      "uuid": "^14.0.0"
+    }
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "exceljs": "^4.4.0",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.5.0",
+    "pdfkit": "^0.20.2"
+  }
+}
