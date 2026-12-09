@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Camera, Upload, AlertCircle, Check, Loader2, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { apiUrl, resolveMediaUrl } from '../../config/api';
 
 export default function AvatarUpload({ currentAvatar, name, size = 'lg', onUploaded }) {
   const { token, refreshUser } = useAuth();
@@ -53,7 +54,7 @@ export default function AvatarUpload({ currentAvatar, name, size = 'lg', onUploa
     formData.append('avatar', selectedFile);
 
     try {
-      const res = await fetch('/api/auth/upload-avatar', {
+      const res = await fetch(apiUrl('/api/auth/upload-avatar'), {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`
@@ -91,7 +92,7 @@ export default function AvatarUpload({ currentAvatar, name, size = 'lg', onUploa
     return n.slice(0, 2).toUpperCase();
   };
 
-  const displayImage = preview || currentAvatar;
+  const displayImage = preview || resolveMediaUrl(currentAvatar);
 
   return (
     <div className="flex flex-col sm:flex-row items-center gap-4">

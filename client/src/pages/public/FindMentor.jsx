@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { apiUrl } from '../../config/api';
 import { 
   Search, Filter, Briefcase, GraduationCap, MapPin, Calendar, 
   CheckCircle2, Lock, ArrowRight, Clock, Send, X, AlertCircle 
@@ -39,7 +40,7 @@ export default function FindMentor() {
   const fetchMentors = async () => {
     setLoading(true);
     try {
-      let url = '/api/public/mentors?';
+      let url = apiUrl('/api/public/mentors?');
       if (selectedDept !== 'all') url += `department=${encodeURIComponent(selectedDept)}&`;
       const res = await fetch(url);
       const data = await res.json();
@@ -53,7 +54,7 @@ export default function FindMentor() {
 
   const fetchStudentRequests = async () => {
     try {
-      const res = await fetch('/api/student/dashboard', {
+      const res = await fetch(apiUrl('/api/student/dashboard'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -92,7 +93,7 @@ export default function FindMentor() {
     setSuccessBanner('');
 
     try {
-      const res = await fetch('/api/student/match-requests', {
+      const res = await fetch(apiUrl('/api/student/match-requests'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -144,7 +145,7 @@ export default function FindMentor() {
   ]);
 
   useEffect(() => {
-    fetch('/api/departments')
+    fetch(apiUrl('/api/departments'))
       .then(res => res.json())
       .then(data => {
         if (data && data.departments && data.departments.length > 0) {

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { apiUrl } from '../../config/api';
 import {
   GraduationCap, Users, Briefcase, UserCheck, CheckCircle2, XCircle,
   AlertCircle, RefreshCw, Search, ArrowRight, Shield, Download, FileText,
@@ -87,7 +88,7 @@ export default function FacultyPortal() {
   const fetchNotificationCounts = async () => {
     if (!token) return;
     try {
-      const res = await fetch('/api/faculty/notification-counts', {
+      const res = await fetch(apiUrl('/api/faculty/notification-counts'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -101,7 +102,7 @@ export default function FacultyPortal() {
     if (!token) return;
     try {
       setNotificationCounts(prev => ({ ...prev, [category]: 0 }));
-      const res = await fetch('/api/faculty/notifications/mark-seen', {
+      const res = await fetch(apiUrl('/api/faculty/notifications/mark-seen'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -146,12 +147,12 @@ export default function FacultyPortal() {
 
     try {
       const [dashRes, stuRes, menRes, assignRes, errRes, changeRes] = await Promise.all([
-        fetch('/api/faculty/dashboard', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/faculty/students', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/faculty/mentors', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/faculty/assignments', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/faculty/error-reports', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/faculty/mentor-change-requests', { headers: { Authorization: `Bearer ${token}` } })
+        fetch(apiUrl('/api/faculty/dashboard'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/faculty/students'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/faculty/mentors'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/faculty/assignments'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/faculty/error-reports'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/faculty/mentor-change-requests'), { headers: { Authorization: `Bearer ${token}` } })
       ]);
 
       if (dashRes.ok) {
@@ -169,7 +170,7 @@ export default function FacultyPortal() {
 
       // If user has report view permission, load department report
       if (hasPerm('view_department_reports')) {
-        const repRes = await fetch('/api/faculty/reports', { headers: { Authorization: `Bearer ${token}` } });
+        const repRes = await fetch(apiUrl('/api/faculty/reports'), { headers: { Authorization: `Bearer ${token}` } });
         if (repRes.ok) {
           const rData = await repRes.json();
           setReportData(rData.report);
@@ -189,7 +190,7 @@ export default function FacultyPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/faculty/mentor-change-requests/${selectedChangeRequest.id}/respond`, {
+      const res = await fetch(apiUrl(`/api/faculty/mentor-change-requests/${selectedChangeRequest.id}/respond`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -215,7 +216,7 @@ export default function FacultyPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch('/api/faculty/verify-student', {
+      const res = await fetch(apiUrl('/api/faculty/verify-student'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -245,7 +246,7 @@ export default function FacultyPortal() {
 
   const handleOpenVerificationHistory = async (student) => {
     try {
-      const res = await fetch(`/api/faculty/students/${student.id}/verification-history`, {
+      const res = await fetch(apiUrl(`/api/faculty/students/${student.id}/verification-history`), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -263,7 +264,7 @@ export default function FacultyPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch('/api/faculty/verify-alumni', {
+      const res = await fetch(apiUrl('/api/faculty/verify-alumni'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -289,7 +290,7 @@ export default function FacultyPortal() {
     setSubmittingError(true);
 
     try {
-      const res = await fetch('/api/faculty/error-reports', {
+      const res = await fetch(apiUrl('/api/faculty/error-reports'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -331,7 +332,7 @@ export default function FacultyPortal() {
     setErrorMessage('');
 
     try {
-      const response = await fetch(`/api/faculty/reports/export?format=${encodeURIComponent(format)}`, {
+      const response = await fetch(apiUrl(`/api/faculty/reports/export?format=${encodeURIComponent(format)}`), {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${token}`

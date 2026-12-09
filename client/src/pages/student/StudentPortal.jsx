@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { apiUrl } from '../../config/api';
 import { 
   User, Calendar, Clock, Target, BookOpen, Bell, CheckCircle2, 
   AlertCircle, Plus, Star, MapPin, ExternalLink, ShieldCheck, 
@@ -112,7 +113,7 @@ export default function StudentPortal() {
   const fetchNotificationCounts = async () => {
     if (!token) return;
     try {
-      const res = await fetch('/api/student/notification-counts', {
+      const res = await fetch(apiUrl('/api/student/notification-counts'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -126,7 +127,7 @@ export default function StudentPortal() {
     if (!token) return;
     try {
       setNotificationCounts(prev => ({ ...prev, [category]: 0 }));
-      const res = await fetch('/api/student/notifications/mark-seen', {
+      const res = await fetch(apiUrl('/api/student/notifications/mark-seen'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -179,7 +180,7 @@ export default function StudentPortal() {
       if (resourceSearch && resourceSearch.trim()) params.append('search', resourceSearch.trim());
       if (params.toString()) url += `?${params.toString()}`;
 
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(apiUrl(url), { headers: { Authorization: `Bearer ${token}` } });
       if (res.ok) {
         const data = await res.json();
         setStudentResources(data.resources || []);
@@ -197,7 +198,7 @@ export default function StudentPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch('/api/student/resubmit-verification', {
+      const res = await fetch(apiUrl('/api/student/resubmit-verification'), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -223,7 +224,7 @@ export default function StudentPortal() {
     if (!token) return;
     setLoading(true);
     try {
-      const res = await fetch('/api/student/dashboard', {
+      const res = await fetch(apiUrl('/api/student/dashboard'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -263,7 +264,7 @@ export default function StudentPortal() {
 
   const fetchDepartments = async () => {
     try {
-      const res = await fetch('/api/departments');
+      const res = await fetch(apiUrl('/api/departments'));
       if (res.ok) {
         const data = await res.json();
         setDepartments(data.departments || []);
@@ -276,7 +277,7 @@ export default function StudentPortal() {
   const fetchMentorChangeRequest = async () => {
     if (!token) return;
     try {
-      const res = await fetch('/api/student/mentor-change-requests/current', {
+      const res = await fetch(apiUrl('/api/student/mentor-change-requests/current'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -291,7 +292,7 @@ export default function StudentPortal() {
   const fetchMentorFeedback = async () => {
     if (!token) return;
     try {
-      const res = await fetch('/api/student/mentor-feedback', {
+      const res = await fetch(apiUrl('/api/student/mentor-feedback'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -313,7 +314,7 @@ export default function StudentPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch('/api/student/mentor-change-requests', {
+      const res = await fetch(apiUrl('/api/student/mentor-change-requests'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -344,7 +345,7 @@ export default function StudentPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/student/mentor-change-requests/${changeRequest.id}/cancel`, {
+      const res = await fetch(apiUrl(`/api/student/mentor-change-requests/${changeRequest.id}/cancel`), {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -365,7 +366,7 @@ export default function StudentPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch('/api/student/mentor-feedback', {
+      const res = await fetch(apiUrl('/api/student/mentor-feedback'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -408,7 +409,7 @@ export default function StudentPortal() {
     }
 
     try {
-      const res = await fetch('/api/student/sessions', {
+      const res = await fetch(apiUrl('/api/student/sessions'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -438,7 +439,7 @@ export default function StudentPortal() {
   const handleCancelSession = async (sessionId) => {
     if (!window.confirm('Are you sure you want to cancel this scheduled session?')) return;
     try {
-      const res = await fetch(`/api/student/sessions/${sessionId}/cancel`, {
+      const res = await fetch(apiUrl(`/api/student/sessions/${sessionId}/cancel`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -462,7 +463,7 @@ export default function StudentPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/student/sessions/${selectedSessionForFeedback.id}/feedback`, {
+      const res = await fetch(apiUrl(`/api/student/sessions/${selectedSessionForFeedback.id}/feedback`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -484,7 +485,7 @@ export default function StudentPortal() {
   const handleCreateGoal = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/student/goals', {
+      const res = await fetch(apiUrl('/api/student/goals'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -506,7 +507,7 @@ export default function StudentPortal() {
 
   const handleUpdateGoalProgress = async (goalId, newProgress) => {
     try {
-      await fetch(`/api/student/goals/${goalId}`, {
+      await fetch(apiUrl(`/api/student/goals/${goalId}`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -522,7 +523,7 @@ export default function StudentPortal() {
 
   const handleDeleteGoal = async (goalId) => {
     try {
-      await fetch(`/api/student/goals/${goalId}`, {
+      await fetch(apiUrl(`/api/student/goals/${goalId}`), {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -536,7 +537,7 @@ export default function StudentPortal() {
     e.preventDefault();
     setStatusMessage('');
     try {
-      const res = await fetch('/api/student/profile', {
+      const res = await fetch(apiUrl('/api/student/profile'), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { apiUrl } from '../../config/api';
 import {
   ShieldCheck, Users, Briefcase, UserCheck, Calendar, Star,
   CheckCircle2, XCircle, AlertCircle, RefreshCw, Plus, Send,
@@ -217,7 +218,7 @@ export default function AdminPortal() {
   const fetchNotificationCounts = async () => {
     if (!token) return;
     try {
-      const res = await fetch('/api/admin/notification-counts', {
+      const res = await fetch(apiUrl('/api/admin/notification-counts'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -232,7 +233,7 @@ export default function AdminPortal() {
   const markSectionSeen = async (category) => {
     if (!token) return;
     try {
-      const res = await fetch('/api/admin/notifications/mark-seen', {
+      const res = await fetch(apiUrl('/api/admin/notifications/mark-seen'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -300,7 +301,7 @@ export default function AdminPortal() {
     if (!token) return;
     setDepartmentsLoading(true);
     try {
-      const res = await fetch('/api/admin/departments', {
+      const res = await fetch(apiUrl('/api/admin/departments'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -319,7 +320,7 @@ export default function AdminPortal() {
     setChangeRequestsLoading(true);
     setChangeRequestsError(null);
     try {
-      const res = await fetch('/api/admin/mentor-change-requests', {
+      const res = await fetch(apiUrl('/api/admin/mentor-change-requests'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -344,7 +345,7 @@ export default function AdminPortal() {
     setFeedbackLoading(true);
     setFeedbackError(null);
     try {
-      const res = await fetch('/api/admin/mentor-feedback', {
+      const res = await fetch(apiUrl('/api/admin/mentor-feedback'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -374,7 +375,7 @@ export default function AdminPortal() {
       if (emailNotifFilterType && emailNotifFilterType !== 'all') params.append('notification_type', emailNotifFilterType);
       if (emailNotifSearch.trim()) params.append('search', emailNotifSearch.trim());
 
-      const res = await fetch(`/api/admin/email-notifications?${params.toString()}`, {
+      const res = await fetch(apiUrl(`/api/admin/email-notifications?${params.toString()}`), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -398,7 +399,7 @@ export default function AdminPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/admin/email-notifications/${notificationId}/retry`, {
+      const res = await fetch(apiUrl(`/api/admin/email-notifications/${notificationId}/retry`), {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -422,7 +423,7 @@ export default function AdminPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch('/api/admin/departments', {
+      const res = await fetch(apiUrl('/api/admin/departments'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ code: newDeptCode, name: newDeptName })
@@ -448,7 +449,7 @@ export default function AdminPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/admin/departments/${selectedDeptForRename.id}`, {
+      const res = await fetch(apiUrl(`/api/admin/departments/${selectedDeptForRename.id}`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ name: renameDeptName })
@@ -473,7 +474,7 @@ export default function AdminPortal() {
     setDeptImpactData(null);
     setImpactModalOpen(true);
     try {
-      const res = await fetch(`/api/admin/departments/${dept.id}/impact`, {
+      const res = await fetch(apiUrl(`/api/admin/departments/${dept.id}/impact`), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -492,7 +493,7 @@ export default function AdminPortal() {
     setErrorMessage('');
     const nextStatus = selectedDeptForImpact.status?.toLowerCase() === 'active' ? 'inactive' : 'active';
     try {
-      const res = await fetch(`/api/admin/departments/${selectedDeptForImpact.id}/status`, {
+      const res = await fetch(apiUrl(`/api/admin/departments/${selectedDeptForImpact.id}/status`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ status: nextStatus })
@@ -517,7 +518,7 @@ export default function AdminPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/admin/mentor-change-requests/${selectedChangeRequest.id}/respond`, {
+      const res = await fetch(apiUrl(`/api/admin/mentor-change-requests/${selectedChangeRequest.id}/respond`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -545,15 +546,15 @@ export default function AdminPortal() {
     setLoading(true);
     try {
       const [dashRes, mentorsRes, studentsRes, logsRes, sessionsRes, facRes, setRes, errRes, overRes] = await Promise.all([
-        fetch('/api/admin/dashboard', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/admin/mentors', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/admin/students', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/admin/audit-logs', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/admin/sessions', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/admin/faculty', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/admin/settings/mentor-capacity', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/admin/error-reports', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/admin/reports/overall', { headers: { Authorization: `Bearer ${token}` } })
+        fetch(apiUrl('/api/admin/dashboard'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/admin/mentors'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/admin/students'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/admin/audit-logs'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/admin/sessions'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/admin/faculty'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/admin/settings/mentor-capacity'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/admin/error-reports'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/admin/reports/overall'), { headers: { Authorization: `Bearer ${token}` } })
       ]);
 
       if (dashRes.ok) {
@@ -587,7 +588,7 @@ export default function AdminPortal() {
 
   const fetchDeptReport = async (dept) => {
     try {
-      const res = await fetch(`/api/admin/reports/department/${encodeURIComponent(dept)}`, {
+      const res = await fetch(apiUrl(`/api/admin/reports/department/${encodeURIComponent(dept)}`), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -608,7 +609,7 @@ export default function AdminPortal() {
       if (studentDirStatusFilter !== 'all') params.append('status', studentDirStatusFilter);
       if (studentDirSearch.trim()) params.append('search', studentDirSearch.trim());
 
-      const res = await fetch(`/api/admin/reports/students?${params.toString()}`, {
+      const res = await fetch(apiUrl(`/api/admin/reports/students?${params.toString()}`), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -632,7 +633,7 @@ export default function AdminPortal() {
       if (alumniDirApprovalFilter !== 'all') params.append('approval', alumniDirApprovalFilter);
       if (alumniDirSearch.trim()) params.append('search', alumniDirSearch.trim());
 
-      const res = await fetch(`/api/admin/reports/mentors?${params.toString()}`, {
+      const res = await fetch(apiUrl(`/api/admin/reports/mentors?${params.toString()}`), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -663,7 +664,7 @@ export default function AdminPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/admin/faculty/${facultyId}/permissions`, {
+      const res = await fetch(apiUrl(`/api/admin/faculty/${facultyId}/permissions`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ permissions: perms })
@@ -682,7 +683,7 @@ export default function AdminPortal() {
   const fetchPermissions = async () => {
     if (!token) return;
     try {
-      const res = await fetch('/api/admin/permissions', {
+      const res = await fetch(apiUrl('/api/admin/permissions'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -712,7 +713,7 @@ export default function AdminPortal() {
 
     setNewPermissionSaving(true);
     try {
-      const res = await fetch('/api/admin/permissions', {
+      const res = await fetch(apiUrl('/api/admin/permissions'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -770,7 +771,7 @@ export default function AdminPortal() {
 
     setEditPermissionSaving(true);
     try {
-      const res = await fetch(`/api/admin/permissions/${editingPermission.id}`, {
+      const res = await fetch(apiUrl(`/api/admin/permissions/${editingPermission.id}`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -802,7 +803,7 @@ export default function AdminPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/admin/permissions/${perm.id}/toggle-status`, {
+      const res = await fetch(apiUrl(`/api/admin/permissions/${perm.id}/toggle-status`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -824,7 +825,7 @@ export default function AdminPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/admin/faculty/${facultyId}/department`, {
+      const res = await fetch(apiUrl(`/api/admin/faculty/${facultyId}/department`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ department: newDept })
@@ -845,7 +846,7 @@ export default function AdminPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/admin/faculty/${facultyId}/status`, {
+      const res = await fetch(apiUrl(`/api/admin/faculty/${facultyId}/status`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ status: nextStatus })
@@ -868,7 +869,7 @@ export default function AdminPortal() {
       return;
     }
     try {
-      const res = await fetch(`/api/admin/faculty/${facultyId}/password`, {
+      const res = await fetch(apiUrl(`/api/admin/faculty/${facultyId}/password`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ newPassword })
@@ -889,7 +890,7 @@ export default function AdminPortal() {
     setErrorMessage('');
     setSettingsSaving(true);
     try {
-      const res = await fetch('/api/admin/settings/mentor-capacity', {
+      const res = await fetch(apiUrl('/api/admin/settings/mentor-capacity'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ capacity: newCap, confirmed })
@@ -922,7 +923,7 @@ export default function AdminPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await fetch(apiUrl('/api/admin/settings'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ college_email_domains: domains })
@@ -941,7 +942,7 @@ export default function AdminPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/admin/error-reports/${reportId}`, {
+      const res = await fetch(apiUrl(`/api/admin/error-reports/${reportId}`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ status, resolution_notes: notes })
@@ -979,7 +980,7 @@ const handleExportAdminReport = async (format) => {
         ? `/api/admin/reports/overall/export?format=${encodeURIComponent(format)}`
         : `/api/admin/reports/department/${encodeURIComponent(selectedReportDept)}/export?format=${encodeURIComponent(format)}`;
 
-    const response = await fetch(url, {
+    const response = await fetch(apiUrl(url), {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`
@@ -1046,7 +1047,7 @@ const handleExportStudentDirectory = async (format) => {
     if (studentDirStatusFilter !== 'all') params.append('status', studentDirStatusFilter);
     if (studentDirSearch.trim()) params.append('search', studentDirSearch.trim());
 
-    const response = await fetch(`/api/admin/reports/students/export?${params.toString()}`, {
+    const response = await fetch(apiUrl(`/api/admin/reports/students/export?${params.toString()}`), {
       method: 'GET',
       headers: { Authorization: `Bearer ${token}` }
     });
@@ -1100,7 +1101,7 @@ const handleExportAlumniDirectory = async (format) => {
     if (alumniDirApprovalFilter !== 'all') params.append('approval', alumniDirApprovalFilter);
     if (alumniDirSearch.trim()) params.append('search', alumniDirSearch.trim());
 
-    const response = await fetch(`/api/admin/reports/mentors/export?${params.toString()}`, {
+    const response = await fetch(apiUrl(`/api/admin/reports/mentors/export?${params.toString()}`), {
       method: 'GET',
       headers: { Authorization: `Bearer ${token}` }
     });
@@ -1143,7 +1144,7 @@ const handleExportAlumniDirectory = async (format) => {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/admin/mentors/${mentorId}/approval`, {
+      const res = await fetch(apiUrl(`/api/admin/mentors/${mentorId}/approval`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -1180,7 +1181,7 @@ const handleExportAlumniDirectory = async (format) => {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch('/api/admin/assign', {
+      const res = await fetch(apiUrl('/api/admin/assign'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1218,7 +1219,7 @@ const handleExportAlumniDirectory = async (format) => {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/admin/mentors/${selectedMentorForCapacity.id}/capacity`, {
+      const res = await fetch(apiUrl(`/api/admin/mentors/${selectedMentorForCapacity.id}/capacity`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -1261,7 +1262,7 @@ const handleExportAlumniDirectory = async (format) => {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/admin/users/${selectedUserForDeactivation.id}`, {
+      const res = await fetch(apiUrl(`/api/admin/users/${selectedUserForDeactivation.id}`), {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
@@ -1287,7 +1288,7 @@ const handleExportAlumniDirectory = async (format) => {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/admin/users/${userId}/reactivate`, {
+      const res = await fetch(apiUrl(`/api/admin/users/${userId}/reactivate`), {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -1305,7 +1306,7 @@ const handleExportAlumniDirectory = async (format) => {
     if (!window.confirm('Are you sure you want to unassign this student from their mentor? The student status will return to Pending Assignment.')) return;
     setStatusMessage('');
     try {
-      const res = await fetch('/api/admin/unassign', {
+      const res = await fetch(apiUrl('/api/admin/unassign'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1327,7 +1328,7 @@ const handleExportAlumniDirectory = async (format) => {
     e.preventDefault();
     setStatusMessage('');
     try {
-      const res = await fetch('/api/admin/announcements', {
+      const res = await fetch(apiUrl('/api/admin/announcements'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1371,7 +1372,7 @@ const handleExportAlumniDirectory = async (format) => {
     };
 
     try {
-      const res = await fetch('/api/admin/events', {
+      const res = await fetch(apiUrl('/api/admin/events'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

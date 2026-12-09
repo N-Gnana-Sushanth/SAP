@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar, Clock, MapPin, User, Tag, Sparkles } from 'lucide-react';
+import { apiUrl } from '../../config/api';
 
 export default function Events() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/public/events')
+    fetch(apiUrl('/api/public/events'))
       .then(res => res.json())
       .then(data => setEvents(data.events || []))
       .catch(err => console.error('Failed to load events:', err))

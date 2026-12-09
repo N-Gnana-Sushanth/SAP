@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { Lock, CheckCircle2, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+import { apiUrl } from '../../config/api';
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -36,7 +37,7 @@ export default function ResetPassword() {
     setError('');
 
     try {
-      const res = await fetch('/api/auth/reset-password', {
+      const res = await fetch(apiUrl('/api/auth/reset-password'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

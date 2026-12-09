@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { apiUrl } from '../config/api';
 
 const AuthContext = createContext(null);
 
@@ -24,7 +25,7 @@ export function AuthProvider({ children }) {
         return;
       }
       try {
-        const res = await fetch('/api/auth/me', {
+        const res = await fetch(apiUrl('/api/auth/me'), {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.ok) {
@@ -49,7 +50,7 @@ export function AuthProvider({ children }) {
   const refreshUser = useCallback(async () => {
     if (!token) return;
     try {
-      const res = await fetch('/api/auth/me', {
+      const res = await fetch(apiUrl('/api/auth/me'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -62,7 +63,7 @@ export function AuthProvider({ children }) {
   }, [token]);
 
   const login = async (email, password) => {
-    const res = await fetch('/api/auth/login', {
+    const res = await fetch(apiUrl('/api/auth/login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password })
@@ -80,7 +81,7 @@ export function AuthProvider({ children }) {
   };
 
   const demoLogin = async (email) => {
-    const res = await fetch('/api/auth/demo-login', {
+    const res = await fetch(apiUrl('/api/auth/demo-login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email })
@@ -98,7 +99,7 @@ export function AuthProvider({ children }) {
   };
 
   const registerStudent = async (formData) => {
-    const res = await fetch('/api/auth/register/student', {
+    const res = await fetch(apiUrl('/api/auth/register/student'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(formData)
@@ -115,7 +116,7 @@ export function AuthProvider({ children }) {
   };
 
   const registerMentor = async (formData) => {
-    const res = await fetch('/api/auth/register/mentor', {
+    const res = await fetch(apiUrl('/api/auth/register/mentor'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(formData)
@@ -132,7 +133,7 @@ export function AuthProvider({ children }) {
   };
 
   const registerFaculty = async (formData) => {
-    const res = await fetch('/api/auth/register/faculty', {
+    const res = await fetch(apiUrl('/api/auth/register/faculty'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(formData)

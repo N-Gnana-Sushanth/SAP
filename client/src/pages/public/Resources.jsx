@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { apiUrl } from '../../config/api';
 import { BookOpen, ExternalLink, Download, FileText, Filter, CheckCircle2, ShieldAlert } from 'lucide-react';
 
 export default function Resources() {
@@ -14,7 +15,7 @@ export default function Resources() {
       setLoading(false);
       return;
     }
-    fetch('/api/student/resources', {
+    fetch(apiUrl('/api/student/resources'), {
       headers: {
         Authorization: `Bearer ${token}`
       }

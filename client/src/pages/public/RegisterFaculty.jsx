@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { apiUrl } from '../../config/api';
 import { GraduationCap, Mail, Lock, User, Phone, Briefcase, AlertCircle, CheckCircle2, Loader2, ArrowRight } from 'lucide-react';
 
 export default function RegisterFaculty() {
@@ -34,7 +35,7 @@ export default function RegisterFaculty() {
   ]);
 
   useEffect(() => {
-    fetch('/api/departments')
+    fetch(apiUrl('/api/departments'))
       .then(res => res.json())
       .then(data => {
         if (data && data.departments && data.departments.length > 0) {
@@ -84,7 +85,7 @@ export default function RegisterFaculty() {
       if (registerFaculty) {
         await registerFaculty(formData);
       } else {
-        const res = await fetch('/api/auth/register/faculty', {
+        const res = await fetch(apiUrl('/api/auth/register/faculty'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(formData)

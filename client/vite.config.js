@@ -15,6 +15,10 @@ export default defineConfig({
       '/assets': {
         target: backendTarget,
         changeOrigin: true
+      },
+      '/uploads': {
+        target: backendTarget,
+        changeOrigin: true
       }
     }
   }

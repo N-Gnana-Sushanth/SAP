@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { apiUrl } from '../../config/api';
 import { 
   Briefcase, Users, Calendar, Clock, CheckCircle2, XCircle, 
   AlertCircle, AlertTriangle, ExternalLink, ShieldCheck, Plus, BookOpen, Send, X, Star,
@@ -77,7 +78,7 @@ export default function MentorPortal() {
   const fetchNotificationCounts = async () => {
     if (!token) return;
     try {
-      const res = await fetch('/api/mentor/notification-counts', {
+      const res = await fetch(apiUrl('/api/mentor/notification-counts'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -91,7 +92,7 @@ export default function MentorPortal() {
     if (!token) return;
     try {
       setNotificationCounts(prev => ({ ...prev, [category]: 0 }));
-      const res = await fetch('/api/mentor/notifications/mark-seen', {
+      const res = await fetch(apiUrl('/api/mentor/notifications/mark-seen'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -130,8 +131,8 @@ export default function MentorPortal() {
     setLoading(true);
     try {
       const [res, fbRes] = await Promise.all([
-        fetch('/api/mentor/dashboard', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/mentor/feedback', { headers: { Authorization: `Bearer ${token}` } })
+        fetch(apiUrl('/api/mentor/dashboard'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/mentor/feedback'), { headers: { Authorization: `Bearer ${token}` } })
       ]);
       if (res.ok) {
         const data = await res.json();
@@ -200,7 +201,7 @@ export default function MentorPortal() {
     }
 
     try {
-      const res = await fetch('/api/mentor/profile', {
+      const res = await fetch(apiUrl('/api/mentor/profile'), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -226,7 +227,7 @@ export default function MentorPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/mentor/sessions/${sessionId}/respond`, {
+      const res = await fetch(apiUrl(`/api/mentor/sessions/${sessionId}/respond`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -252,7 +253,7 @@ export default function MentorPortal() {
     setStatusMessage('');
     setErrorMessage('');
     try {
-      const res = await fetch(`/api/mentor/match-requests/${requestId}/respond`, {
+      const res = await fetch(apiUrl(`/api/mentor/match-requests/${requestId}/respond`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -275,7 +276,7 @@ export default function MentorPortal() {
     e.preventDefault();
     setStatusMessage('');
     try {
-      const res = await fetch(`/api/mentor/sessions/${selectedSessionForComplete.id}/complete`, {
+      const res = await fetch(apiUrl(`/api/mentor/sessions/${selectedSessionForComplete.id}/complete`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -316,7 +317,7 @@ export default function MentorPortal() {
     };
 
     try {
-      const res = await fetch('/api/mentor/availability', {
+      const res = await fetch(apiUrl('/api/mentor/availability'), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -340,7 +341,7 @@ export default function MentorPortal() {
     e.preventDefault();
     setStatusMessage('');
     try {
-      const res = await fetch('/api/mentor/resources', {
+      const res = await fetch(apiUrl('/api/mentor/resources'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

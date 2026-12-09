@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { apiUrl } from '../../config/api';
 import { useNavigate } from 'react-router-dom';
 import { X, Shield, GraduationCap, Briefcase, BookOpen, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 
@@ -13,7 +14,7 @@ export default function DemoAccountSwitcher({ isOpen, onClose }) {
 
   useEffect(() => {
     if (isOpen) {
-      fetch('/api/auth/demo-accounts')
+      fetch(apiUrl('/api/auth/demo-accounts'))
         .then(res => res.json())
         .then(data => setAccounts(data.accounts || []))
         .catch(err => console.error('Failed to load demo accounts:', err));

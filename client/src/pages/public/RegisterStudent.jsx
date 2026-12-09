@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { apiUrl } from '../../config/api';
 import { GraduationCap, ArrowRight, AlertCircle, CheckCircle2, Shield } from 'lucide-react';
 
 export default function RegisterStudent() {
@@ -41,7 +42,7 @@ export default function RegisterStudent() {
   ]);
 
   useEffect(() => {
-    fetch('/api/departments')
+    fetch(apiUrl('/api/departments'))
       .then(res => res.json())
       .then(data => {
         if (data && data.departments && data.departments.length > 0) {

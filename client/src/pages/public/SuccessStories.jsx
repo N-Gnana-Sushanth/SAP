@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Quote, Briefcase, Award, GraduationCap } from 'lucide-react';
+import { apiUrl } from '../../config/api';
 
 export default function SuccessStories() {
   const [stories, setStories] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/public/stories')
+    fetch(apiUrl('/api/public/stories'))
       .then(res => res.json())
       .then(data => setStories(data.stories || []))
       .catch(err => console.error('Failed to load stories:', err))
